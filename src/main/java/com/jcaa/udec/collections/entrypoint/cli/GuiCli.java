@@ -1,5 +1,6 @@
 package com.jcaa.udec.collections.entrypoint.cli;
 
+import java.math.BigDecimal;
 import java.util.Scanner;
 
 import com.jcaa.udec.collections.domain.core.exception.UsuarioInvalidoException;
@@ -18,7 +19,11 @@ public class GuiCli {
     private static final int OPCION_AGREGAR = 1;
     private static final int OPCION_BUSCAR = 2;
     private static final int OPCION_MOSTRAR_TODOS = 3;
-    private static final int OPCION_SALIR = 4;
+    private static final int OPCION_REGISTRAR_VEHICULO = 4;
+    private static final int OPCION_BUSCAR_VEHICULO = 5;
+    private static final int OPCION_LISTAR_VEHICULOS = 6;
+    private static final int OPCION_ELIMINAR_VEHICULO = 7;
+    private static final int OPCION_SALIR = 8;
     private static final String TEXTO_TITULO = "** EJEMPLO DE USO DE LISTAS Y HEXAGONAL **";
     private static final String TITULO_REGISTRO = "** INGRESE LOS DATOS DEL NUEVO USUARIO **";
     private static final String SEPARADOR = "- - - - - - - - - ";
@@ -86,15 +91,23 @@ public class GuiCli {
                     case OPCION_AGREGAR -> registrarUsuario();
                     case OPCION_BUSCAR -> mostrarUsuarioPorId();
                     case OPCION_MOSTRAR_TODOS -> mostrarTodosLosUsuarios();
+                    case OPCION_REGISTRAR_VEHICULO -> registrarVehiculo();
+                    case OPCION_BUSCAR_VEHICULO -> buscarVehiculoPorVin();
+                    case OPCION_LISTAR_VEHICULOS -> listarTodosLosVehiculos();
+                    case OPCION_ELIMINAR_VEHICULO -> eliminarVehiculo();
                     case OPCION_SALIR -> continuar = false;
+                    
                 }
             } catch (UsuarioInvalidoException
                     | UsuarioNoExisteException
                     | UsuarioYaExisteException exception) {
                 System.out.println(MENSAJE_ERROR + exception.getMessage());
-            }
+            }catch (RuntimeException exception) {
+            System.out.println(MENSAJE_ERROR + exception.getMessage());
         }
+        }    
         System.out.println(MENSAJE_DESPEDIDA);
+
     }
 
     private void mostrarMenu() {
@@ -108,6 +121,11 @@ public class GuiCli {
         System.out.println(TEXTO_OPCION_MOSTRAR_TODOS);
         System.out.println(TEXTO_OPCION_SALIR);
         System.out.print(TEXTO_SOLICITUD_OPCION);
+        System.out.println("4 - Registrar vehiculo");
+        System.out.println("5 - Buscar vehiculo por VIN");
+        System.out.println("6 - Listar todos los vehiculos");
+        System.out.println("7 - Eliminar vehiculo");
+        System.out.println("8 - Salir");
     }
 
     private void registrarUsuario() {
@@ -191,4 +209,41 @@ public class GuiCli {
             return false;
         }
     }
+    private void registrarVehiculo() {
+    System.out.print("VIN (17 caracteres): ");
+    String vin = limpiarEntrada(entrada.nextLine());
+    System.out.print("Precio base: ");
+    BigDecimal precio = new BigDecimal(limpiarEntrada(entrada.nextLine()));
+    System.out.print("Moneda (ej. COP): ");
+    String moneda = limpiarEntrada(entrada.nextLine());
+    var vehiculo = vehiculoControlador.registrar(vin, precio, moneda);
+    System.out.println("Vehiculo registrado: " + vehiculo);
 }
+
+private void buscarVehiculoPorVin() {
+    System.out.print("Ingrese VIN: ");
+    String vin = limpiarEntrada(entrada.nextLine());
+    vehiculoControlador.buscarPorVin(vin)
+            .ifPresentOrElse(
+                    v -> System.out.println("Encontrado: " + v),
+                    () -> System.out.println("No existe un vehiculo con ese VIN."));
+}
+
+private void listarTodosLosVehiculos() {
+    var lista = vehiculoControlador.obtenerTodos();
+    if (lista.isEmpty()) {
+        System.out.println("No hay vehiculos registrados.");
+        return;
+    }
+    lista.forEach(System.out::println);
+}
+
+private void eliminarVehiculo() {
+    System.out.print("Ingrese VIN a eliminar: ");
+    String vin = limpiarEntrada(entrada.nextLine());
+    boolean eliminado = vehiculoControlador.eliminarPorVin(vin);
+    System.out.println(eliminado ? "Vehiculo eliminado." : "No se encontro el VIN.");
+}
+}
+
+
